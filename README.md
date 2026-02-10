@@ -1,367 +1,214 @@
-# PipWise Backend Setup Guide
-
-Complete backend solution for secure currency rate fetching with caching and automatic fallback.
-
-## 📋 Features
-
-✅ **Secure API Key Management** - API key stored in environment variables, never exposed to frontend  
-✅ **Server-Side Caching** - 5-minute cache to minimize API calls (stay within 25/day limit)  
-✅ **Rate Limit Protection** - Tracks daily API usage and prevents exceeding limits  
-✅ **Automatic Fallback** - Frontend automatically switches to manual mode on errors  
-✅ **Error Handling** - Comprehensive error responses with specific error codes  
-✅ **Health Monitoring** - Health check endpoint to monitor server status  
-
----
-
-## 🚀 Quick Start
-
-### 1. Install Dependencies
-
-```bash
-# Navigate to your backend directory
-cd pipwise-backend
-
-# Install required packages
-npm install
-```
-
-### 2. Configure Environment Variables
-
-```bash
-# Copy the example environment file
-cp .env.example .env
-
-# Edit .env and add your Alpha Vantage API key
-# Get free API key at: https://www.alphavantage.co/support/#api-key
-```
-
-Edit `.env`:
-```env
-ALPHA_VANTAGE_KEY=YOUR_ACTUAL_API_KEY_HERE
-PORT=3000
-```
-
-### 3. Start the Server
-
-```bash
-# Production
-npm start
-
-# Development (with auto-reload)
-npm run dev
-```
-
-You should see:
-```
-╔════════════════════════════════════════╗
-║      PipWise Backend Server           ║
-╚════════════════════════════════════════╝
-✅ Server running on port 3000
-✅ Cache TTL: 5 minutes
-✅ Daily API limit: 25 requests
-📊 API calls today: 0/25
-```
-
----
-
-## 🔌 API Endpoints
-
-### Get Exchange Rate
-```http
-GET /api/rates/:pair
-```
-
-**Example:**
-```bash
-curl http://localhost:3000/api/rates/EURUSD
-```
-
-**Success Response (200):**
-```json
-{
-  "success": true,
-  "pair": "EURUSD",
-  "rate": 1.08567,
-  "bidPrice": 1.08565,
-  "askPrice": 1.08569,
-  "lastRefreshed": "2024-02-08 14:30:00",
-  "source": "api",
-  "apiCallsToday": 1,
-  "apiCallsRemaining": 24
-}
-```
-
-**Cache Hit Response (200):**
-```json
-{
-  "success": true,
-  "pair": "EURUSD",
-  "rate": 1.08567,
-  "lastRefreshed": "2024-02-08 14:30:00",
-  "source": "cache",
-  "cacheAge": "127s",
-  "apiCallsToday": 1
-}
-```
-
-**Error Response (429 - Rate Limit):**
-```json
-{
-  "success": false,
-  "error": "Daily API limit reached (25 requests). Please try again tomorrow or use manual mode.",
-  "code": "RATE_LIMIT_DAILY",
-  "resetTime": "midnight UTC"
-}
-```
-
-### Health Check
-```http
-GET /api/health
-```
-
-**Response:**
-```json
-{
-  "status": "healthy",
-  "timestamp": "2024-02-08T14:30:00.000Z",
-  "apiCallsToday": 5,
-  "apiCallsRemaining": 20,
-  "cacheSize": 3,
-  "cacheKeys": ["EURUSD", "GBPUSD", "USDJPY"]
-}
-```
-
-### Clear Cache
-```http
-POST /api/cache/clear
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Cache cleared",
-  "keysCleared": 3
-}
-```
-
----
-
-## 🎨 Frontend Integration
-
-### Update Your HTML
-
-Replace the frontend `fetchLiveData()` function with the new backend integration code from `frontend-integration.js`.
-
-**Key Changes:**
-1. Calls `http://localhost:3000/api/rates/:pair` instead of Alpha Vantage directly
-2. Automatically switches to manual mode on backend errors
-3. Displays cache status and API call count
-4. Handles all error scenarios gracefully
-
-### Configuration
-
-In your frontend JavaScript, update the backend URL:
-
-```javascript
-// Development
-const BACKEND_URL = 'http://localhost:3000';
-
-// Production (update to your deployed backend URL)
-const BACKEND_URL = 'https://your-backend-domain.com';
-```
+PipWise V2 🚀
 
----
-
-## 🛡️ Security Best Practices
-
-### ✅ DO:
-- Store API key in `.env` file
-- Add `.env` to `.gitignore`
-- Use environment variables for sensitive data
-- Deploy backend separately from frontend
-- Use HTTPS in production
-
-### ❌ DON'T:
-- Commit `.env` file to version control
-- Hardcode API keys anywhere
-- Expose API keys in frontend code
-- Use HTTP in production
-
-### .gitignore
-
-Add this to your `.gitignore`:
-```
-.env
-node_modules/
-*.log
-```
-
----
-
-## 🚢 Deployment
-
-### Option 1: Heroku
-
-```bash
-# Install Heroku CLI, then:
-heroku create pipwise-backend
-heroku config:set ALPHA_VANTAGE_KEY=your_key_here
-git push heroku main
-```
-
-### Option 2: Railway
-
-1. Connect your GitHub repo
-2. Add environment variable: `ALPHA_VANTAGE_KEY`
-3. Deploy automatically
-
-### Option 3: DigitalOcean / AWS / VPS
-
-```bash
-# SSH into your server
-git clone your-repo
-cd pipwise-backend
-npm install
-npm install -g pm2
-
-# Create .env file with your API key
-echo "ALPHA_VANTAGE_KEY=your_key" > .env
-
-# Start with PM2 (keeps running after logout)
-pm2 start server.js --name pipwise
-pm2 save
-pm2 startup
-```
-
----
-
-## 🧪 Testing
-
-### Test the Backend
-
-```bash
-# Test health endpoint
-curl http://localhost:3000/api/health
-
-# Test rate fetch
-curl http://localhost:3000/api/rates/EURUSD
-
-# Test cache (run same request twice within 5 minutes)
-curl http://localhost:3000/api/rates/EURUSD
-# Should see "source": "cache" on second request
+A Forex Trader Companion Web App
 
-# Test invalid pair
-curl http://localhost:3000/api/rates/INVALID
-```
+PipWise V2 is a lightweight and beginner-friendly forex trading companion designed to help traders manage risk, calculate position sizes, and analyze strategies with confidence.
+It focuses on clarity, accuracy, and simplicity, making it useful for both beginners and experienced traders.
 
-### Frontend Testing Checklist
+🔍 Overview
 
-- [ ] Automatic mode fetches rates successfully
-- [ ] Cached rates display correctly
-- [ ] Manual mode accepts user input
-- [ ] Automatic fallback to manual mode on backend error
-- [ ] API call counter displays correctly
-- [ ] Error messages are user-friendly
+Trading without proper risk management leads to losses. PipWise V2 helps traders:
 
----
+Calculate accurate lot sizes
 
-## 📊 Caching Strategy
+Understand true trading costs
 
-**Cache Duration:** 5 minutes (300 seconds)
+Manage portfolio risk
 
-**Why 5 minutes?**
-- Forex rates don't change dramatically in 5 minutes
-- Minimizes API calls (25/day limit on free tier)
-- Still provides reasonably fresh data
+Analyze strategy profitability
 
-**Example:**
-```
-User A requests EURUSD at 14:00 → API call #1 → Cached
-User B requests EURUSD at 14:02 → Cache hit (no API call)
-User C requests EURUSD at 14:04 → Cache hit (no API call)
-User D requests EURUSD at 14:06 → API call #2 (cache expired)
-```
+Make smarter, data-driven decisions
 
----
+The app is fast, responsive, and works even offline, with real-time data support when available.
 
-## 🐛 Troubleshooting
+🌟 Features
+💎 Position Calculator
 
-### "Cannot connect to backend server"
-- ✅ Check if server is running (`npm start`)
-- ✅ Verify `BACKEND_URL` in frontend matches server port
-- ✅ Check CORS is enabled in server
+Accurate lot size calculation
 
-### "API key not configured"
-- ✅ Verify `.env` file exists
-- ✅ Check `ALPHA_VANTAGE_KEY` is set correctly
-- ✅ Restart server after changing `.env`
+Supports 17+ instruments (Forex pairs, Gold, Silver, commodities)
 
-### "Daily API limit reached"
-- ✅ Wait until midnight UTC for reset
-- ✅ Use manual mode temporarily
-- ✅ Upgrade to Alpha Vantage premium plan
+Risk input:
 
-### Cache not working
-- ✅ Check `node-cache` is installed
-- ✅ Verify cache TTL is 300 seconds
-- ✅ Check server logs for cache hits/misses
+Percentage (ex: 1%)
 
----
+Fixed amount (ex: $100)
 
-## 📦 Dependencies
+Auto stop-loss suggestions using ATR
 
-```json
-{
-  "express": "^4.18.2",      // Web server framework
-  "cors": "^2.8.5",          // Enable cross-origin requests
-  "node-cache": "^5.1.2",    // In-memory caching
-  "dotenv": "^16.3.1"        // Environment variable management
-}
-```
+Multiple take-profit presets:
 
----
+Conservative (1:1)
 
-## 📝 Error Codes Reference
+Moderate (1:2)
 
-| Code | HTTP Status | Meaning | Action |
-|------|-------------|---------|--------|
-| `INVALID_PAIR` | 400 | Invalid currency pair format | Check pair format (e.g., EURUSD) |
-| `NO_API_KEY` | 500 | API key not configured on server | Configure ALPHA_VANTAGE_KEY in .env |
-| `RATE_LIMIT_DAILY` | 429 | 25 daily requests exceeded | Use manual mode or wait for reset |
-| `RATE_LIMIT_API` | 429 | Alpha Vantage rate limit | Use manual mode or wait |
-| `API_ERROR` | 400 | Invalid pair or API error | Check pair is valid forex pair |
-| `NO_DATA` | 503 | No data in API response | Service issue, use manual mode |
-| `SERVICE_ERROR` | 503 | Server error | Check server logs |
+Aggressive (1:3)
 
----
+Real-time margin calculation
 
-## 🔄 Automatic Frontend Fallback
+Visual warnings for high margin usage
 
-The frontend automatically handles errors:
+Supported leverage levels:
 
-1. **Backend Offline** → Switch to manual mode
-2. **API Limit Reached** → Switch to manual mode  
-3. **Invalid API Key** → Switch to manual mode
-4. **Service Error** → Switch to manual mode
+1:30, 1:50, 1:100, 1:200, 1:500
 
-This ensures PipWise **always remains functional** even if the backend fails.
+💰 Trading Costs Calculator
 
----
+Spread cost analysis
 
-## 📞 Support
+Commission calculator
 
-For issues or questions:
-- Check the troubleshooting section above
-- Review server logs: `npm start` or `pm2 logs pipwise`
-- Test endpoints with `curl` or Postman
+True Risk/Reward after costs
 
----
+Breakeven pip calculator
 
-## 📄 License
+Warning when costs exceed 10% of risk
 
-MIT License - Feel free to use in your projects!
+📊 Portfolio Manager
 
----
+Track multiple trades at once
 
-**Built with ❤️ for PipWise Forex Trading Calculator**
+Total portfolio risk calculation
+
+Risk level indicators:
+
+Safe (0–3%)
+
+Moderate (3–6%)
+
+High (6–10%)
+
+Danger (10%+)
+
+View entry, lot size, risk, and profit per trade
+
+One-click remove or clear all positions
+
+🎯 Trade Management Tool
+
+Breakeven price calculator (spread + commission)
+
+Move-to-breakeven suggestions
+
+Partial take-profit strategies:
+
+25% at 1:1
+
+50% at 1:2
+
+25% at 1:3
+
+Effective R/R calculation for partial exits
+
+Displays total profit if all targets are hit
+
+📈 Strategy Analyzer (Expectancy Calculator)
+
+Win rate analysis
+
+Expectancy per trade
+
+Required win rate per R/R
+
+Profit projection:
+
+10 trades
+
+100 trades
+
+1 year
+
+Visual feedback if strategy is profitable or not
+
+🎨 Additional Features
+
+📋 Copy full trade plan to clipboard
+
+🌓 Dark / Light mode
+
+📱 Fully responsive (desktop, tablet, mobile)
+
+⚡ Fast and lightweight (no heavy dependencies)
+
+🎯 Beginner-friendly with helpful hints
+
+🌐 Uses Alpha Vantage API for real-time market data
+
+🛠 Technologies Used
+🌐 Frontend
+
+HTML – main structure of the web app (index.html)
+
+JavaScript – frontend logic and interaction (frontend-integration.js)
+
+⚙️ Backend
+
+Node.js – server-side runtime
+
+JavaScript – backend logic (server.js)
+
+Express.js (likely) – used to handle server routes and API requests
+
+📦 Package Management
+
+npm – for managing dependencies
+
+package.json – project metadata and dependencies
+
+package-lock.json – locked versions of dependencies
+
+🧩 Architecture & Configuration
+
+ARCHITECTURE.md – explains how the system is structured
+
+.gitignore – excludes files from Git tracking
+
+🖥 Setup & Automation
+
+Shell Script (Bash) – project setup automation (setup.sh)
+
+🔗 Integration
+
+API Integration – connects frontend and backend (frontend-integration.js)
+
+External API – used for real-time data (ex: Alpha Vantage)
+
+🧠 Version Control
+
+Git & GitHub – source code management
+
+📌 Purpose
+
+PipWise V2 was built to:
+
+Improve risk discipline
+
+Prevent over-leveraging
+
+Help traders think in probabilities, not emotions
+
+Serve as a daily trading companion
+
+📷 Screenshots
+
+(Add screenshots or GIFs here for better presentation)
+
+🚀 Future Improvements
+
+Trade history saving
+
+Cloud sync
+
+Strategy presets
+
+Broker-specific commission profiles
+
+📄 License
+
+This project is licensed under the MIT License.
+
+👤 Author
+
+Justine Tesara
+BSIT Graduate | Aspiring Software Developer
+GitHub: https://github.com/JustineTesara
